@@ -623,5 +623,26 @@ body.con-pianoforte .acc { cursor: pointer; }
 
 /* PDF: accanto al numero dei canti, e accanto a ▶ delle scalette */
 .riga-conteggio { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.riga-conteggio #conteggio { flex: 1; }
+/* scelta di più canti da aggiungere a una scaletta */
+.barra-selezione {
+  display: flex; align-items: center; gap: 6px; margin-top: 8px; padding: 6px 8px;
+  border: 1px solid var(--rubrica); border-radius: 10px; background: var(--carta);
+}
+.barra-selezione[hidden] { display: none; }
+#conta-selezione { flex: 1; font-size: 13.5px; font-weight: 600; }
+.barra-selezione button { min-height: 32px; padding: 3px 10px; font-size: 14px; }
+.barra-selezione button:disabled { opacity: .45; cursor: not-allowed; }
+#risultati.selezionando a { position: relative; padding-left: 42px; }
+.casella-canto {
+  position: absolute; left: 10px; top: 10px; width: 20px; height: 20px; box-sizing: border-box;
+  border: 2px solid var(--tenue); border-radius: 5px; background: var(--carta);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 700; line-height: 1; color: var(--carta);
+}
+#risultati a.scelto { background: var(--carta); }
+#risultati a.scelto .casella-canto { background: var(--rubrica); border-color: var(--rubrica); }
+.voce-scaletta.automatica .r-titolo { font-style: italic; }
+.voce-scaletta.automatica { border-top: 1px dashed var(--linea); border-radius: 0 0 8px 8px; margin-top: 4px; }
 .pdf-elenco { min-height: 28px; padding: 2px 10px; font-size: 13px; }
 .riga-scaletta .pdf { color: var(--tenue); font-size: 15px; }

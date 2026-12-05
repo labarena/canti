@@ -428,6 +428,28 @@ let TESTI = [];
 let CANTI = [];
 let PREGHIERE = [];  // le preghiere del PDF (all'inizio e in fondo): non compaiono tra i canti
 let ELENCO = [];     // i canti dell'elenco come li si vede ora (ricerca e filtri), per il PDF
+let selezione = null; // canti spuntati con «Seleziona» (Set di id), null quando non si sceglie;
+                      // restano spuntati anche cambiando ricerca o filtri
+
+function iniziaSelezione(acceso) {
+  selezione = acceso ? new Set() : null;
+  aggiornaElenco();
+  aggiornaSelezione();
+}
+
+function aggiornaSelezione() {
+  $("barra-selezione").hidden = !selezione;
+  $("seleziona").hidden = !!selezione;
+  if (!selezione) return;
+  const n = selezione.size;
+  $("conta-selezione").textContent = n ? `${n} ${n === 1 ? "canto scelto" : "canti scelti"}` : "Tocca i canti da aggiungere";
+  $("aggiungi-selezione").disabled = !n;
+}
+
+async function aggiungiSelezione() {
+  const ids = [...selezione].sort((a, b) => (titoloDi(a) || "").localeCompare(titoloDi(b) || "", "it"));
+  if (await aggiungiCantiAScaletta(ids)) iniziaSelezione(false);
+}
 function impostaCanti(testi) {
   TESTI = testi;
   const tutti = testi.map(c => leggiChordPro(c.testo, c.file));
@@ -658,11 +680,29 @@ function aggiornaElenco() {
     .map(c => ({ c, nelTitolo: termini.every(t => c.titoloNorm.includes(t)) }))
     .sort((a, b) => (b.nelTitolo - a.nelTitolo));
 
+  lista.classList.toggle("selezionando", !!selezione);
   for (const { c, nelTitolo } of trovati) {
     const li = el("li");
     const a = el("a");
     a.href = "#/" + c.id;
-    if (stato.corrente && stato.corrente.id === c.id) a.setAttribute("aria-current", "page");
+    if (selezione) {  // scelta di più canti: il tocco spunta il canto invece di aprirlo
+      const scelto = selezione.has(c.id);
+      const casella = el("span", "casella-canto", scelto ? "✓" : "");
+      casella.setAttribute("aria-hidden", "true");
+      a.prepend(casella);
+      a.classList.toggle("scelto", scelto);
+      a.setAttribute("role", "checkbox");
+      a.setAttribute("aria-checked", scelto);
+      a.onclick = e => {
+        e.preventDefault();
+        selezione.has(c.id) ? selezione.delete(c.id) : selezione.add(c.id);
+        const ora = selezione.has(c.id);
+        casella.textContent = ora ? "✓" : "";
+        a.classList.toggle("scelto", ora);
+        a.setAttribute("aria-checked", ora);
+        aggiornaSelezione();
+      };
+    } else if (stato.corrente && stato.corrente.id === c.id) a.setAttribute("aria-current", "page");
     a.append(evidenzia(c.meta.title, termini, "r-titolo"));
     const riga = termini.length && !nelTitolo && c.righeTesto.find(r => termini.some(t => normalizza(r).includes(t)));
     const dettaglio = riga || [c.meta.artist, c.meta.subtitle].filter(Boolean).join(" · ");
@@ -1426,6 +1466,7 @@ function finestra({ titolo, testo = "", campi = [], ok = "OK", errore = "" }) {
           o.value = v;
           input.append(o);
         }
+        if (c.valore !== undefined) input.value = c.valore;  // la voce già scelta
       } else {
         input = el("input");
         Object.assign(input, { type: c.tipo || "text", autocomplete: "off", spellcheck: false, autocapitalize: "off" });
@@ -1930,6 +1971,28 @@ async function salvaScalette(cambia, messaggio) {
 
 const titoloDi = id => (CANTI.find(c => c.id === id) || {}).meta?.title;
 
+// "Tutti i canti": scaletta automatica in fondo all'elenco, non salvata e non modificabile,
+// per stampare tutto il canzoniere come una scaletta (indice numerato, titolo in copertina)
+const TUTTI = "__tutti";
+const scalettaTutti = () => ({ id: TUTTI, nome: "Tutti i canti", occasione: "", canti: CANTI.map(c => c.id), auto: true });
+const trovaScaletta = id => id === TUTTI ? scalettaTutti() : SCALETTE.find(s => s.id === id);
+
+// la scaletta proposta quando si aggiungono canti: l'ultima modificata
+// (le scalette salvate prima di questa versione non hanno la data: vale quella usata qui per ultima)
+const ULTIMA_SCALETTA = "canti-ultima-scaletta";
+function scalettaPredefinita() {
+  let ultima = null;
+  try { ultima = localStorage.getItem(ULTIMA_SCALETTA); } catch { /* nessuna */ }
+  const conData = SCALETTE.filter(s => s.modificata).sort((a, b) => b.modificata - a.modificata)[0];
+  const qui = SCALETTE.find(s => s.id === ultima);
+  return (conData || qui || SCALETTE[0] || {}).id || "";
+}
+/** Segna la scaletta come appena modificata (per proporla la prossima volta). */
+function segnaModificata(s) {
+  s.modificata = Date.now();
+  try { localStorage.setItem(ULTIMA_SCALETTA, s.id); } catch { /* resta la data */ }
+}
+
 function mostraScheda(scheda) {
   vista.scheda = scheda;
   $("scheda-canti").setAttribute("aria-pressed", scheda === "canti");
@@ -1943,7 +2006,7 @@ function disegnaScalette() {
   const box = $("scalette");
   box.replaceChildren();
   if (vista.bozza) { disegnaEditorScaletta(box); return; }
-  const aperta = SCALETTE.find(s => s.id === vista.aperta);
+  const aperta = trovaScaletta(vista.aperta);
   if (aperta) { disegnaScaletta(box, aperta); return; }
 
   const nuova = el("button", "primario", "+ Nuova scaletta");
@@ -1952,13 +2015,13 @@ function disegnaScalette() {
   if (!SCALETTE.length) {
     box.append(el("p", "scalette-vuoto", "Nessuna scaletta. Creane una per un ritiro o una celebrazione: " +
       "scegli i canti e mettili nell’ordine in cui li canterete."));
-    return;
   }
   const ul = el("ul", "elenco-scalette");
-  for (const s of SCALETTE) {
-    const b = el("button", "voce-scaletta");
+  for (const s of [...SCALETTE, scalettaTutti()]) {
+    const b = el("button", "voce-scaletta" + (s.auto ? " automatica" : ""));
     b.append(el("span", "r-titolo", s.nome));
-    b.append(el("span", "r-dettaglio", [s.occasione, s.canti.length ? `${s.canti.length} ${s.canti.length === 1 ? "canto" : "canti"}` : "vuota"]
+    b.append(el("span", "r-dettaglio", [s.auto ? "automatica, sempre aggiornata" : s.occasione,
+      s.canti.length ? `${s.canti.length} ${s.canti.length === 1 ? "canto" : "canti"}` : "vuota"]
       .filter(Boolean).join(" · ")));
     b.onclick = () => { vista.aperta = s.id; disegnaScalette(); };
     const li = el("li", "riga-scaletta");
@@ -1985,36 +2048,52 @@ function pdfScaletta(s) {
 
 /** "+ Scaletta" sulla pagina del canto: lo aggiunge in fondo a una scaletta (o a una nuova). */
 async function aggiungiAScaletta() {
-  const canto = stato.corrente;
-  if (!canto) return;
-  if (sito.attivo && !(await sbloccaModifiche())) return;
-  const opzioni = SCALETTE.map(s => [s.id, s.nome + (s.canti.includes(canto.id) ? " (c’è già)" : "")]);
+  if (stato.corrente) return aggiungiCantiAScaletta([stato.corrente.id]);
+}
+
+/** Aggiunge uno o più canti in fondo a una scaletta (o a una nuova); propone l'ultima modificata.
+    Risponde true se li ha salvati. */
+async function aggiungiCantiAScaletta(ids) {
+  ids = ids.filter(titoloDi);
+  if (!ids.length) return false;
+  if (sito.attivo && !(await sbloccaModifiche())) return false;
+  const uno = ids.length === 1;
+  const opzioni = SCALETTE.map(s => {
+    const gia = ids.filter(id => s.canti.includes(id)).length;
+    return [s.id, s.nome + (!gia ? "" : uno ? " (c’è già)" : gia === ids.length ? " (ci sono già tutti)" : gia === 1 ? " (1 c’è già)" : ` (${gia} ci sono già)`)];
+  });
   opzioni.push(["", "+ Nuova scaletta…"]);
   const v = await finestra({
-    titolo: `Aggiungi «${canto.meta.title}»`,
-    testo: "Il canto va in fondo alla scaletta; l’ordine si cambia con ✎ Modifica della scaletta.",
+    titolo: uno ? `Aggiungi «${titoloDi(ids[0])}»` : `Aggiungi ${ids.length} canti`,
+    testo: (uno ? "Il canto va" : "I canti vanno, in ordine alfabetico,") +
+      " in fondo alla scaletta; l’ordine si cambia con ✎ Modifica della scaletta." +
+      (uno ? "" : " Quelli che ci sono già non vengono ripetuti."),
     campi: [
-      { nome: "scaletta", etichetta: "Scaletta", tipo: "select", opzioni },
+      { nome: "scaletta", etichetta: "Scaletta", tipo: "select", opzioni, valore: scalettaPredefinita() },
       { nome: "nuova", etichetta: "Nome della nuova scaletta (solo se ne crei una)" },
     ],
     ok: "Aggiungi",
   });
-  if (!v) return;
-  if (!v.scaletta && !v.nuova) { avviso("Scegli una scaletta o scrivi il nome di quella nuova"); return; }
+  if (!v) return false;
+  if (!v.scaletta && !v.nuova) { avviso("Scegli una scaletta o scrivi il nome di quella nuova"); return false; }
   const id = v.scaletta || "s" + Date.now().toString(36);
-  let nome = "";
+  let nome = "", aggiunti = 0;
   const ok = await salvaScalette(l => {
     let s = l.find(x => x.id === id);
     if (!s) { s = { id, nome: v.nuova, occasione: "", canti: [] }; l.unshift(s); }
-    if (!s.canti.includes(canto.id)) s.canti.push(canto.id);
+    for (const c of ids) if (!s.canti.includes(c)) { s.canti.push(c); aggiunti++; }
+    segnaModificata(s);
     nome = s.nome;
     return l;
-  }, `Scaletta: aggiunto ${canto.meta.title}`);
+  }, uno ? `Scaletta: aggiunto ${titoloDi(ids[0])}` : `Scaletta ${v.nuova || SCALETTE.find(s => s.id === id)?.nome}: aggiunti ${ids.length} canti`);
   if (ok) {
-    avviso(`Aggiunto a «${nome}» ✓`);
+    avviso(uno ? `Aggiunto a «${nome}» ✓`
+      : `${aggiunti} ${aggiunti === 1 ? "canto aggiunto" : "canti aggiunti"} a «${nome}» ✓` +
+        (aggiunti < ids.length ? ` (${ids.length - aggiunti === 1 ? "1 c’era" : ids.length - aggiunti + " c’erano"} già)` : ""));
     aggiornaNavigazione();
     if (vista.scheda === "scalette" && !vista.bozza) disegnaScalette();
   }
+  return ok;
 }
 
 function iniziaScaletta(s) {
@@ -2056,6 +2135,11 @@ function disegnaScaletta(box, s) {
     pdf.title = "Scarica il PDF della scaletta";
     pdf.onclick = () => pdfScaletta(s);
     comandi.append(pdf);
+  }
+  if (s.auto) {  // automatica: si aggiorna da sola, non si modifica né si elimina
+    box.append(comandi, el("p", "scalette-vuoto", "Scaletta automatica: contiene sempre tutti i canti del canzoniere, " +
+      "in ordine alfabetico. Nel PDF puoi togliere quelli che non servono."));
+    return;
   }
   const modifica = el("button", null, "✎ Modifica");
   modifica.onclick = () => modificaScaletta(s);
@@ -2147,6 +2231,7 @@ function disegnaEditorScaletta(box) {
     const id = b.id || "s" + Date.now().toString(36);
     const nuova = { id, nome: b.nome.trim(), occasione: (b.occasione || "").trim(), canti: b.canti };
     const ok = await salvaScalette(l => {
+      segnaModificata(nuova);
       const i = l.findIndex(x => x.id === id);
       if (i >= 0) l[i] = nuova; else l.unshift(nuova);
       return l;
@@ -2174,7 +2259,7 @@ function entraInScaletta(id) {
 function posizioneInScaletta() {
   const canto = stato.corrente;
   if (!canto) return { i: -1 };
-  const s = SCALETTE.find(x => x.id === scalettaAttiva);
+  const s = trovaScaletta(scalettaAttiva);
   if (s && s.canti.includes(canto.id)) {
     return { s, ids: s.canti, i: s.canti.indexOf(canto.id), nome: s.nome };
   }
@@ -2314,6 +2399,9 @@ $("prec-scaletta").onclick = () => vaiInScaletta(-1);
 $("succ-scaletta").onclick = () => vaiInScaletta(1);
 $("esci-scaletta").onclick = () => entraInScaletta(null);
 $("in-scaletta").onclick = aggiungiAScaletta;
+$("seleziona").onclick = () => iniziaSelezione(true);
+$("fine-selezione").onclick = () => iniziaSelezione(false);
+$("aggiungi-selezione").onclick = aggiungiSelezione;
 window.addEventListener("hashchange", apriDaIndirizzo);
 
 $("modifica-canto").onclick = () => modificaCanto(stato.corrente);
