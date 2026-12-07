@@ -2375,7 +2375,12 @@ const ELENCO_NASCOSTO = "canti-elenco-nascosto";
 function nascondiElenco(nascosto) {
   document.body.classList.toggle("senza-elenco", nascosto);
   const b = $("nascondi-elenco");
-  b.textContent = nascosto ? "☰ Elenco" : "⇤";
+  // icona "barra laterale": riquadro con la colonna a sinistra (piena quando l'elenco si vede)
+  b.innerHTML = `<svg class="icona-elenco" viewBox="0 0 24 24" aria-hidden="true">
+    <rect x="3" y="4.5" width="18" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/>
+    <path d="M9 4.5v15" stroke="currentColor" stroke-width="1.8"/>
+    ${nascosto ? "" : '<rect x="3.9" y="5.4" width="5.1" height="13.2" rx="1.6" fill="currentColor" opacity=".35"/>'}
+  </svg>${nascosto ? '<span>Elenco</span>' : ""}`;
   b.title = nascosto ? "Mostra l’elenco dei canti" : "Nascondi l’elenco dei canti: più spazio per il testo";
   b.setAttribute("aria-label", nascosto ? "Mostra l’elenco dei canti" : "Nascondi l’elenco dei canti");
   b.setAttribute("aria-pressed", nascosto);

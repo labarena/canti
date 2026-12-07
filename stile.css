@@ -585,7 +585,9 @@ dialog#finestra.larga { width: min(640px, calc(100vw - 24px)); max-width: none; 
   body.senza-elenco.con-canto #elenco { display: none; }
   body.senza-elenco.con-canto .pianoforte { left: 0; }
 }
-#nascondi-elenco { font-size: 17px; line-height: 1; min-width: 40px; }
+#nascondi-elenco { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 40px; padding: 4px 9px; color: var(--tenue); }
+#nascondi-elenco:hover { color: var(--inchiostro); }
+.icona-elenco { width: 22px; height: 22px; flex: none; }
 body.senza-elenco #nascondi-elenco { font-size: 14px; color: var(--rubrica); border-color: var(--rubrica); }
 @media (max-width: 1100px) { #nascondi-elenco { order: 0; } }
 .pianoforte-barra { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; font-size: 13px; color: var(--tenue); }
