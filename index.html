@@ -60,46 +60,44 @@
     </div>
   </div>
   <article id="foglio" hidden>
+    <!-- una sola riga: i comandi che non ci stanno passano nel menu ⋯ (vedi sistemaBarra in app.js) -->
     <nav class="barra">
+      <button id="indietro" class="solo-mobile" title="Torna all’elenco" aria-label="Torna all’elenco">‹ <span class="etichetta">Elenco</span></button>
+      <button id="nascondi-elenco" class="solo-desktop" aria-pressed="false"></button>
       <div id="naviga-scaletta" class="naviga-scaletta" hidden>
         <button id="prec-scaletta" title="Canto precedente della scaletta (freccia ←)" aria-label="Canto precedente">‹</button>
         <span id="pos-scaletta"></span>
         <button id="succ-scaletta" title="Canto successivo della scaletta (freccia →)" aria-label="Canto successivo">›</button>
         <button id="esci-scaletta" class="esci" title="Esci dalla scaletta" aria-label="Esci dalla scaletta">×</button>
       </div>
-      <button id="indietro" class="solo-mobile" title="Torna all’elenco" aria-label="Torna all’elenco">‹ <span class="etichetta">Elenco</span></button>
-      <button id="nascondi-elenco" class="solo-desktop" aria-pressed="false"></button>
-      <div class="gruppo" role="group" aria-label="Trasposizione">
+      <div id="gruppo-trasposizione" class="gruppo" role="group" aria-label="Trasposizione">
         <button id="giu" title="Abbassa di un semitono (tasto −)">−</button>
         <span id="tonalita" class="tonalita"></span>
         <button id="su" title="Alza di un semitono (tasto +)">+</button>
-        <button id="azzera" title="Tonalità originale">↺</button>
       </div>
-      <div class="gruppo gruppo-ritmo" role="group" aria-label="Ritmo e metronomo">
+      <button id="azzera" title="Tonalità originale">↺</button>
+      <div id="gruppo-ritmo" class="gruppo gruppo-ritmo" role="group" aria-label="Ritmo e metronomo">
         <button id="ritmo" title="Imposta il ritmo, a mano o battendo il tempo">♩</button>
         <button id="metronomo" aria-pressed="false" title="Metronomo">▶</button>
         <button id="ticchettio" aria-pressed="false" title="Suono del metronomo">🔇</button>
       </div>
-      <button id="altri" class="solo-compatto" aria-expanded="false" aria-controls="altri-comandi" title="Altri comandi: dimensione del testo, accordi, modifica, scaletta, colori">⋯</button>
-      <div id="altri-comandi" class="altri-comandi">
-      <div class="gruppo" role="group" aria-label="Dimensione testo">
+      <div id="gruppo-dimensione" class="gruppo" role="group" aria-label="Dimensione testo">
         <button id="piccolo" title="Testo più piccolo">A−</button>
         <button id="grande" title="Testo più grande">A+</button>
       </div>
-      <div class="gruppo">
-        <button id="accordi" aria-pressed="true" title="Mostra o nascondi gli accordi">Accordi</button>
-        <button id="notazione" title="Notazione italiana o internazionale">Do / C</button>
-        <button id="modifica-canto" class="solo-online" title="Modifica il canto (serve la password)">✎ Modifica</button>
-        <button id="guida-tastiera" title="Guida rapida della tastiera Yamaha P-225">🎹 Tastiera</button>
-        <button id="in-scaletta" title="Aggiungi questo canto a una scaletta">+ Scaletta</button>
-        <select id="tema" title="Colori" aria-label="Colori">
-          <option value="">Colori automatici</option>
-          <option value="light">Carta</option>
-          <option value="classic">Classico</option>
-          <option value="dark">Scuro</option>
-        </select>
-      </div>
-      </div>
+      <button id="accordi" aria-pressed="true" title="Mostra o nascondi gli accordi">Accordi</button>
+      <button id="notazione" title="Notazione italiana o internazionale">Do / C</button>
+      <button id="modifica-canto" class="solo-online" title="Modifica il canto (serve la password)">✎ Modifica</button>
+      <button id="guida-tastiera" title="Guida rapida della tastiera Yamaha P-225">🎹 Tastiera</button>
+      <button id="in-scaletta" title="Aggiungi questo canto a una scaletta">+ Scaletta</button>
+      <select id="tema" title="Colori" aria-label="Colori">
+        <option value="">Colori automatici</option>
+        <option value="light">Carta</option>
+        <option value="classic">Classico</option>
+        <option value="dark">Scuro</option>
+      </select>
+      <button id="altri" aria-expanded="false" aria-controls="altri-comandi" title="Altri comandi" aria-label="Altri comandi" hidden>⋯</button>
+      <div id="altri-comandi" class="altri-comandi"></div>
     </nav>
     <section id="pannello-modifica" class="pannello-modifica" hidden>
       <p class="pm-aiuto"><b>Modifica del canto.</b> Accordi tra quadre subito prima della sillaba (<code>[La]Santo</code>);

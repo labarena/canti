@@ -2277,8 +2277,8 @@ function aggiornaNavigazione() {
   nav.hidden = i < 0 || !!inModifica;
   if (i < 0) return;
   nav.classList.toggle("alfabetico", !s);
-  $("pos-scaletta").textContent = `${nome} · ${i + 1}/${ids.length}`;
-  $("pos-scaletta").title = s ? "Scaletta" : stato.filtri.length ? "Canti dei filtri scelti, in ordine alfabetico" : "Tutti i canti in ordine alfabetico";
+  $("pos-scaletta").textContent = `${i + 1}/${ids.length} · ${nome}`;  // il numero prima: se manca spazio si accorcia il nome
+  $("pos-scaletta").title = s ? `Scaletta «${nome}» · ${i + 1}/${ids.length}` :stato.filtri.length ? "Canti dei filtri scelti, in ordine alfabetico" : "Tutti i canti in ordine alfabetico";
   $("prec-scaletta").disabled = i === 0;
   $("succ-scaletta").disabled = i === ids.length - 1;
   $("esci-scaletta").hidden = !s;
@@ -2389,11 +2389,67 @@ function nascondiElenco(nascosto) {
 }
 $("nascondi-elenco").onclick = () => nascondiElenco(!document.body.classList.contains("senza-elenco"));
 nascondiElenco((() => { try { return localStorage.getItem(ELENCO_NASCOSTO) === "1"; } catch { return false; } })());
-// sugli schermi stretti i comandi meno usati stanno dietro ⋯
-$("altri").onclick = () => {
-  const aperta = document.querySelector(".barra").classList.toggle("aperta");
-  $("altri").setAttribute("aria-expanded", aperta);
-};
+/* Barra del canto su una sola riga: i comandi entrano in ordine di importanza e quelli che non
+   ci stanno passano nel menu ⋯ in fondo a destra. Si ricalcola quando cambia la larghezza
+   o il contenuto della barra (nome della scaletta, tonalità, ritmo…). */
+const BARRA = document.querySelector(".barra");
+const PANNELLO_ALTRI = $("altri-comandi");
+const COMANDI_BARRA = ["gruppo-trasposizione", "azzera", "gruppo-ritmo", "gruppo-dimensione", "accordi",
+  "notazione", "modifica-canto", "guida-tastiera", "in-scaletta", "tema"].map(id => $(id));
+
+function apriAltri(aperto) {
+  BARRA.classList.toggle("aperta", aperto);
+  $("altri").setAttribute("aria-expanded", aperto);
+}
+
+const visibile = e => e.getClientRects().length > 0;
+function sporge() {
+  const destra = BARRA.getBoundingClientRect().right + .5;
+  const nav = $("naviga-scaletta");  // si accorcia, ma non sotto le sue frecce e il numero
+  return (visibile(nav) && nav.scrollWidth > nav.clientWidth + 1) ||
+    [...BARRA.children].some(e => e !== PANNELLO_ALTRI && visibile(e) && e.getBoundingClientRect().right > destra);
+}
+
+let osservaBarra = null;
+function sistemaBarra() {
+  if (!visibile(BARRA)) return;  // canto chiuso: si misura quando torna visibile
+  const altri = $("altri");
+  for (const c of COMANDI_BARRA) BARRA.insertBefore(c, altri);  // tutti nella riga, in ordine
+  altri.hidden = true;
+  BARRA.classList.add("misura");
+  if (sporge()) {
+    altri.hidden = false;
+    let i = COMANDI_BARRA.length;
+    // prima si spostano tutti tranne la trasposizione, con la posizione nella scaletta intera…
+    while (sporge() && i > 1) PANNELLO_ALTRI.prepend(COMANDI_BARRA[--i]);
+    // …poi la posizione si accorcia, e solo se non basta va nel menu anche la trasposizione
+    BARRA.classList.remove("misura");
+    while (sporge() && i > 0) PANNELLO_ALTRI.prepend(COMANDI_BARRA[--i]);
+  }
+  BARRA.classList.remove("misura");
+  const vuoto = ![...PANNELLO_ALTRI.children].some(e => getComputedStyle(e).display !== "none");
+  altri.hidden = vuoto;
+  if (vuoto) apriAltri(false);
+  if (osservaBarra) osservaBarra.takeRecords();  // gli spostamenti fatti qui non contano come cambi
+}
+
+let attesaBarra = 0;
+const pianificaBarra = () => { cancelAnimationFrame(attesaBarra); attesaBarra = requestAnimationFrame(sistemaBarra); };
+new ResizeObserver(pianificaBarra).observe(BARRA);
+osservaBarra = new MutationObserver(pianificaBarra);
+osservaBarra.observe(BARRA, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["hidden"] });
+if (document.fonts) document.fonts.ready.then(pianificaBarra);
+
+$("altri").onclick = e => { e.stopPropagation(); apriAltri(!BARRA.classList.contains("aperta")); };
+// il menu si chiude toccando fuori, con Esc o cambiando canto (non toccando i suoi comandi: A+ si preme più volte)
+document.addEventListener("click", e => { if (BARRA.classList.contains("aperta") && !BARRA.contains(e.target)) apriAltri(false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && BARRA.classList.contains("aperta")) apriAltri(false); });
+window.addEventListener("hashchange", () => apriAltri(false));
+PANNELLO_ALTRI.addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (b && !["piccolo", "grande", "giu", "su"].includes(b.id)) apriAltri(false);
+});
+$("tema").addEventListener("change", () => apriAltri(false));
 $("cerca").addEventListener("input", aggiornaElenco);
 $("cerca").addEventListener("keydown", e => {
   if (e.key === "Enter") {
