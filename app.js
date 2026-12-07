@@ -2368,6 +2368,22 @@ $("scorri-veloce").onclick = () => cambiaVelocita(1);
 $("esporta-tag").onclick = esportaTag;
 $("azzera-filtri").onclick = () => { stato.filtri = []; salva(); aggiornaElenco(); };
 $("indietro").onclick = () => { location.hash = ""; };
+
+// su schermi larghi (iPad in verticale, computer) l'elenco a sinistra si può nascondere per dare
+// tutto lo spazio al canto; la scelta resta su questo dispositivo
+const ELENCO_NASCOSTO = "canti-elenco-nascosto";
+function nascondiElenco(nascosto) {
+  document.body.classList.toggle("senza-elenco", nascosto);
+  const b = $("nascondi-elenco");
+  b.textContent = nascosto ? "☰ Elenco" : "⇤";
+  b.title = nascosto ? "Mostra l’elenco dei canti" : "Nascondi l’elenco dei canti: più spazio per il testo";
+  b.setAttribute("aria-label", nascosto ? "Mostra l’elenco dei canti" : "Nascondi l’elenco dei canti");
+  b.setAttribute("aria-pressed", nascosto);
+  try { nascosto ? localStorage.setItem(ELENCO_NASCOSTO, "1") : localStorage.removeItem(ELENCO_NASCOSTO); }
+  catch { /* vale fino alla chiusura */ }
+}
+$("nascondi-elenco").onclick = () => nascondiElenco(!document.body.classList.contains("senza-elenco"));
+nascondiElenco((() => { try { return localStorage.getItem(ELENCO_NASCOSTO) === "1"; } catch { return false; } })());
 // sugli schermi stretti i comandi meno usati stanno dietro ⋯
 $("altri").onclick = () => {
   const aperta = document.querySelector(".barra").classList.toggle("aperta");

@@ -579,6 +579,15 @@ dialog#finestra.larga { width: min(640px, calc(100vw - 24px)); max-width: none; 
 }
 .pianoforte[hidden] { display: none; }
 @media (min-width: 801px) { .pianoforte { left: 320px; } }
+/* elenco nascosto con ⇤ (solo con un canto aperto: senza canto l'elenco serve per sceglierlo) */
+@media (min-width: 801px) {
+  body.senza-elenco.con-canto { grid-template-columns: 1fr; }
+  body.senza-elenco.con-canto #elenco { display: none; }
+  body.senza-elenco.con-canto .pianoforte { left: 0; }
+}
+#nascondi-elenco { font-size: 17px; line-height: 1; min-width: 40px; }
+body.senza-elenco #nascondi-elenco { font-size: 14px; color: var(--rubrica); border-color: var(--rubrica); }
+@media (max-width: 1100px) { #nascondi-elenco { order: 0; } }
 .pianoforte-barra { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; font-size: 13px; color: var(--tenue); }
 .pianoforte-barra button { min-height: 30px; min-width: 32px; padding: 0 8px; }
 .pianoforte-gamma { min-width: 90px; text-align: center; font-variant-numeric: tabular-nums; }
